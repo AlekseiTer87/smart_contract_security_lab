@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Local Eth Lab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="title">Local Eth Lab</div>
+      <div class="actions">
+        <button id="connectBtn">Connect Wallet</button>
+        <div id="connStatus" class="status-dot disconnected" title="Not connected"></div>
+        <div id="walletInfo" class="wallet-info">Not connected</div>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="lucky">Lottery Desk</button>
+      <button class="tab" data-tab="token">Token Exchange</button>
+      <button class="tab" data-tab="trunc">Credit Vault</button>
+      <button class="tab" data-tab="reent">Liquidity Pool</button>
+    </nav>
+
+    <main>
+      <section id="tab-lucky" class="tabpane active">
+        <h2>Lottery Desk</h2>
+        <div class="grid">
+          <div class="card">
+            <div class="row"><span>Entry Fee</span><span id="luckyFee">-</span></div>
+            <div class="row"><span>Prize</span><span id="luckyPrize">-</span></div>
+          </div>
+          <div class="card">
+            <h3>Play</h3>
+            <div class="muted">Entry fee is fixed by contract.</div>
+            <button id="luckyPlay">Play</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-token" class="tabpane">
+        <h2>Token Exchange</h2>
+        <div class="grid">
+          <div class="card">
+            <div class="row"><span>Exchange rate</span><span id="tokenRate">-</span></div>
+            <div class="row"><span>Your LAB1 balance</span><span id="tokenBalance">-</span></div>
+          </div>
+          <div class="card">
+            <h3>Buy Tokens</h3>
+            <label>ETH to spend</label>
+            <div class="number-control">
+              <button class="num-btn" data-target="tokenBuyValue" data-dir="-1" data-step="0.1">-</button>
+              <input id="tokenBuyValue" type="number" step="0.1" min="0" placeholder="0.1" />
+              <button class="num-btn" data-target="tokenBuyValue" data-dir="1" data-step="0.1">+</button>
+            </div>
+            <button id="tokenBuy">Buy</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-trunc" class="tabpane">
+        <h2>Credit Vault</h2>
+        <div class="grid">
+          <div class="card">
+            <div class="row"><span>Price</span><span id="truncPrice">-</span></div>
+            <div class="row"><span>Max per tx</span><span id="truncMax">-</span></div>
+            <div class="row"><span>Your credits</span><span id="truncCredits">-</span></div>
+          </div>
+          <div class="card">
+            <h3>Buy Credits</h3>
+            <label>Amount</label>
+            <div class="number-control">
+              <button class="num-btn" data-target="truncAmount" data-dir="-1" data-step="1">-</button>
+              <input id="truncAmount" type="number" step="1" min="0" placeholder="10" />
+              <button class="num-btn" data-target="truncAmount" data-dir="1" data-step="1">+</button>
+            </div>
+            <div class="row"><span>Required ETH</span><span id="truncCost">-</span></div>
+            <button id="truncBuy">Buy</button>
+          </div>
+          <div class="card">
+            <h3>Redeem</h3>
+            <label>Amount</label>
+            <div class="number-control">
+              <button class="num-btn" data-target="truncRedeemAmount" data-dir="-1" data-step="1">-</button>
+              <input id="truncRedeemAmount" type="number" step="1" min="0" placeholder="10" />
+              <button class="num-btn" data-target="truncRedeemAmount" data-dir="1" data-step="1">+</button>
+            </div>
+            <button id="truncRedeem">Redeem</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-reent" class="tabpane">
+        <h2>Liquidity Pool</h2>
+        <div class="grid">
+          <div class="card">
+            <div class="row"><span>Total liquidity</span><span id="reentLiquidity">-</span></div>
+            <div class="row"><span>Your pool balance</span><span id="reentBalance">-</span></div>
+          </div>
+          <div class="card">
+            <h3>Deposit</h3>
+            <label>ETH amount</label>
+            <div class="number-control">
+              <button class="num-btn" data-target="reentDepositValue" data-dir="-1" data-step="0.1">-</button>
+              <input id="reentDepositValue" type="number" step="0.1" min="0" placeholder="1" />
+              <button class="num-btn" data-target="reentDepositValue" data-dir="1" data-step="0.1">+</button>
+            </div>
+            <button id="reentDeposit">Deposit</button>
+          </div>
+          <div class="card">
+            <h3>Withdraw</h3>
+            <label>ETH amount</label>
+            <div class="number-control">
+              <button class="num-btn" data-target="reentWithdrawValue" data-dir="-1" data-step="0.1">-</button>
+              <input id="reentWithdrawValue" type="number" step="0.1" min="0" placeholder="1" />
+              <button class="num-btn" data-target="reentWithdrawValue" data-dir="1" data-step="0.1">+</button>
+            </div>
+            <button id="reentWithdraw">Withdraw</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="panel bottom-panel">
+      <div id="loadStatus" class="muted">Loading contract data…</div>
+      <div class="log" id="log"></div>
+    </section>
+  </div>
+
+  <script src="./vendor/ethers.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

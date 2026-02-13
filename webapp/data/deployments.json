@@ -1,0 +1,45 @@
+{
+  "chainId": "1337",
+  "contracts": {
+    "token-mint": {
+      "name": "TokenMint",
+      "address": "0x62Bf2DC323dDC1600F472B3460D733b2Ab65c85B",
+      "txHash": "0x78d0aae2526e856055bbdf121c905863eb39f233e8f3e4bf656b6284fa46e010",
+      "deployer": "0xAD5B36945F50BC59a28b9D3CFBC1C9c356857e6E",
+      "verified": "perfect",
+      "abiFile": "abi/TokenMint.json",
+      "constructorArgs": [],
+      "updatedAt": "2026-02-13T11:52:05.849Z"
+    },
+    "reentrancy-pool": {
+      "name": "ReentrancyPool",
+      "address": "0xDc86787bd77577E0b45Df317A7AAEB19C31Bc8cD",
+      "txHash": "0x9336e0a2a3baddc2e0d93bd422a17356bae78c7f274660590d73c1ae63e9ab02",
+      "deployer": "0xAD5B36945F50BC59a28b9D3CFBC1C9c356857e6E",
+      "verified": "perfect",
+      "abiFile": "abi/ReentrancyPool.json",
+      "constructorArgs": [],
+      "updatedAt": "2026-02-13T11:52:46.506Z"
+    },
+    "lucky-six": {
+      "name": "LuckySix",
+      "address": "0x3F242419cC28494c8aa67bf3b3dD4b53540D0eDA",
+      "txHash": "0x52b2fb5a84cc5f70393559c7b6bf21621792ecf8952843638e8ba2a608a8cee0",
+      "deployer": "0xAD5B36945F50BC59a28b9D3CFBC1C9c356857e6E",
+      "verified": "perfect",
+      "abiFile": "abi/LuckySix.json",
+      "constructorArgs": [],
+      "updatedAt": "2026-02-13T11:53:23.129Z"
+    },
+    "truncation-vault": {
+      "name": "TruncationVault",
+      "address": "0x5D0Dc10d732e774AF58D5Ef7DB43928a6AcC2049",
+      "txHash": "0x1a8f039fffde9e3468739c6408a80d216907bce0e9c67afb30fcfb9da14da1b0",
+      "deployer": "0xAD5B36945F50BC59a28b9D3CFBC1C9c356857e6E",
+      "verified": "perfect",
+      "abiFile": "abi/TruncationVault.json",
+      "constructorArgs": [],
+      "updatedAt": "2026-02-13T11:54:03.801Z"
+    }
+  }
+}

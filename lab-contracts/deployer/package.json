@@ -1,0 +1,15 @@
+{
+  "name": "lab-contracts-deployer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "deploy.js",
+  "scripts": {
+    "start": "node deploy.js"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.4.0",
+    "ethers": "6.16.0",
+    "solc": "0.8.33"
+  }
+}

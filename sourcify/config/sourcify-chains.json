@@ -1,0 +1,7 @@
+{
+  "1337": {
+    "sourcifyName": "local-geth",
+    "supported": true,
+    "rpc": ["http://geth:8545"]
+  }
+}

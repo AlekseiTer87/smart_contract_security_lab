@@ -1,0 +1,145 @@
+version: "3.9"
+
+services:
+  geth:
+    build:
+      context: ./geth
+    volumes:
+      - geth-data:/data
+    environment:
+      CHAIN_ID: 1337
+      NETWORK_ID: 1337
+      CLIQUE_PERIOD: 10
+      CLIQUE_EPOCH: 30000
+      ALLOC_BALANCE: "0x3635C9ADC5DEA00000"
+      # 10 ETH for the student account (default). Hidden accounts are funded by the prefund job.
+      STUDENT_ALLOC_BALANCE: "0x8AC7230489E80000"
+    healthcheck:
+      test:
+        ["CMD-SHELL", "geth attach --exec 'eth.blockNumber' http://127.0.0.1:8545 >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  prefund:
+    build:
+      context: ./prefund
+    depends_on:
+      geth:
+        condition: service_healthy
+    volumes:
+      - geth-data:/data:ro
+    environment:
+      GETH_RPC_URL: http://geth:8545
+      STUDENT_TARGET_ETH: 10
+      HIDDEN_TARGET_ETH: 250
+    restart: "no"
+
+  lab-deployer:
+    build:
+      context: ./lab-contracts
+      dockerfile: deployer/Dockerfile
+    depends_on:
+      geth:
+        condition: service_healthy
+      sourcify:
+        condition: service_started
+    volumes:
+      - geth-data:/data
+      - sourcify-data:/sourcify-data
+    environment:
+      GETH_RPC_URL: http://geth:8545
+      SOURCIFY_URL: http://sourcify:5555
+      SOURCIFY_REPO_DIR: /sourcify-data/repositoryV1
+      CHAIN_ID: 1337
+      DEPLOY_FROM: hidden1
+      # Wait for prefund to finish topping up hidden accounts.
+      WAIT_FUNDS_TARGET_WEI: "1000000000000000000"
+    restart: "no"
+
+  webapp:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./webapp:/usr/share/nginx/html
+      - geth-data:/data:ro
+    entrypoint: ["/usr/share/nginx/html/entrypoint.sh"]
+    depends_on:
+      geth:
+        condition: service_healthy
+    restart: unless-stopped
+
+  sourcify:
+    build:
+      context: ./sourcify
+      args:
+        SOURCIFY_IMAGE: ghcr.io/ethereum/sourcify/server:latest
+    depends_on:
+      geth:
+        condition: service_healthy
+    ports:
+      - "${SOURCIFY_PORT_HOST:-5555}:5555"
+    volumes:
+      - sourcify-data:/data
+    restart: unless-stopped
+
+  ots-bridge:
+    build:
+      context: ./ots-bridge
+    depends_on:
+      geth:
+        condition: service_healthy
+    volumes:
+      - geth-data:/data:ro
+    environment:
+      GETH_RPC_URL: http://geth:8545
+      OTS_API_LEVEL: 8
+      OTS_MAX_PAGE_SIZE: 25
+      OTS_SEARCH_INTERNAL: "true"
+    ports:
+      # Filtered external RPC endpoint (Remix + local scripts): exposes ONLY the student account.
+      - "${GETH_HTTP_PORT_HOST:-8545}:8547"
+      - "${OTS_BRIDGE_PORT_HOST:-8547}:8547"
+    restart: unless-stopped
+
+  explorer:
+    build:
+      context: ./explorer
+    depends_on:
+      geth:
+        condition: service_healthy
+      sourcify:
+        condition: service_started
+      ots-bridge:
+        condition: service_started
+    ports:
+      - "${OTTERSCAN_PORT_HOST:-5100}:80"
+    environment:
+      OTTERSCAN_CONFIG: |
+        {
+          "erigonURL": "http://localhost:${OTS_BRIDGE_PORT_HOST:-8547}",
+          "experimentalFixedChainId": 1337,
+          "chainInfo": {
+            "name": "Local Geth Clique",
+            "nativeCurrency": { "name": "Ether", "symbol": "ETH", "decimals": 18 }
+          },
+          "branding": {
+            "siteName": "Local Eth Lab",
+            "networkTitle": "Local Geth Clique"
+          },
+          "sourcify": {
+            "sources": {
+              "local": {
+                "url": "http://localhost:${SOURCIFY_PORT_HOST:-5555}/repository",
+                "backendFormat": "RepositoryV1"
+              }
+            }
+          }
+        }
+    restart: unless-stopped
+
+volumes:
+  geth-data:
+  sourcify-data:
