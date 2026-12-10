@@ -1,23 +1,13 @@
 [
   {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "wallet_",
-        "type": "address"
-      },
-      {
-        "internalType": "address",
-        "name": "owner_",
-        "type": "address"
-      }
-    ],
-    "stateMutability": "nonpayable",
-    "type": "constructor"
-  },
-  {
     "anonymous": false,
     "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "partner",
+        "type": "address"
+      },
       {
         "indexed": false,
         "internalType": "uint256",
@@ -25,7 +15,7 @@
         "type": "uint256"
       }
     ],
-    "name": "FundsCaptured",
+    "name": "RewardAccrued",
     "type": "event"
   },
   {
@@ -34,7 +24,7 @@
       {
         "indexed": true,
         "internalType": "address",
-        "name": "recipient",
+        "name": "partner",
         "type": "address"
       },
       {
@@ -44,43 +34,43 @@
         "type": "uint256"
       }
     ],
-    "name": "FundsCollected",
+    "name": "RewardClaimed",
     "type": "event"
   },
   {
     "inputs": [
       {
-        "internalType": "address payable",
-        "name": "recipient",
+        "internalType": "address",
+        "name": "partner",
         "type": "address"
       }
     ],
-    "name": "collect",
+    "name": "accrueReward",
+    "outputs": [],
+    "stateMutability": "payable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "claimReward",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
   },
   {
-    "inputs": [],
-    "name": "owner",
-    "outputs": [
+    "inputs": [
       {
         "internalType": "address",
         "name": "",
         "type": "address"
       }
     ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "target",
+    "name": "pendingRewards",
     "outputs": [
       {
-        "internalType": "contract ITxOriginAuthWallet",
+        "internalType": "uint256",
         "name": "",
-        "type": "address"
+        "type": "uint256"
       }
     ],
     "stateMutability": "view",
@@ -88,13 +78,15 @@
   },
   {
     "inputs": [],
-    "name": "trick",
-    "outputs": [],
-    "stateMutability": "nonpayable",
+    "name": "totalPendingRewards",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
-  },
-  {
-    "stateMutability": "payable",
-    "type": "receive"
   }
 ]
