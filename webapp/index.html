@@ -22,6 +22,8 @@
       <button class="tab" data-tab="token">Token Exchange</button>
       <button class="tab" data-tab="trunc">Credit Vault</button>
       <button class="tab" data-tab="reent">Liquidity Pool</button>
+      <button class="tab" data-tab="txorigin">Tx.Origin Trap</button>
+      <button class="tab" data-tab="delegate">Delegatecall Lab</button>
     </nav>
 
     <main>
@@ -118,6 +120,46 @@
               <button class="num-btn" data-target="reentWithdrawValue" data-dir="1" data-step="0.1">+</button>
             </div>
             <button id="reentWithdraw">Withdraw</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-txorigin" class="tabpane">
+        <h2>Tx.Origin Trap</h2>
+        <div class="grid">
+          <div class="card">
+            <div class="row"><span>Vulnerable wallet balance</span><span id="txOriginWalletBalance">-</span></div>
+            <div class="row"><span>Intermediary balance</span><span id="txOriginCapturedBalance">-</span></div>
+            <div class="row"><span>Wallet owner</span><span id="txOriginOwner" class="mono">-</span></div>
+          </div>
+          <div class="card">
+            <h3>Demonstrate tx.origin authentication flaw</h3>
+            <div class="muted">The connected owner calls an intermediary contract. The vulnerable wallet checks tx.origin, so the intermediary can make the wallet send its balance to itself.</div>
+            <button id="txOriginTrick">Call intermediary</button>
+            <button id="txOriginCollect" class="secondary">Collect captured ETH</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-delegate" class="tabpane">
+        <h2>Unsafe Delegatecall</h2>
+        <div class="grid">
+          <div class="card">
+            <div class="row"><span>Wallet balance</span><span id="delegateWalletBalance">-</span></div>
+            <div class="row"><span>Wallet owner (slot 0)</span><span id="delegateWalletOwner" class="mono">-</span></div>
+            <div class="row"><span>Payload contract</span><span id="delegatePayloadAddress" class="mono">-</span></div>
+          </div>
+          <div class="card">
+            <h3>Execute untrusted payload</h3>
+            <div class="muted">The wallet accepts an arbitrary implementation address and executes it with delegatecall. The demonstration payload transfers the wallet's ETH to the connected account.</div>
+            <button id="delegateDrain">Execute payload and drain wallet</button>
+          </div>
+          <div class="card">
+            <h3>Overwrite wallet storage</h3>
+            <div class="muted">The payload writes to storage slot 0, where the wallet stores its owner. This demonstrates storage corruption through delegatecall.</div>
+            <label for="delegateNewOwner">New owner address</label>
+            <input id="delegateNewOwner" class="mono" type="text" value="0x000000000000000000000000000000000000dead" />
+            <button id="delegateOverwriteOwner" class="secondary">Overwrite owner</button>
           </div>
         </div>
       </section>

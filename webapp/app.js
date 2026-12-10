@@ -6,6 +6,10 @@ const CONTRACT_IDS = {
   token: "token-mint",
   trunc: "truncation-vault",
   reent: "reentrancy-pool",
+  txOriginWallet: "tx-origin-auth",
+  txOriginPhishing: "tx-origin-phishing",
+  delegateWallet: "unsafe-delegatecall-wallet",
+  delegatePayload: "delegatecall-payload",
 };
 
 const state = {
@@ -235,8 +239,34 @@ async function refreshReentrancy() {
   }
 }
 
+async function refreshTxOrigin() {
+  const wallet = contractFor(CONTRACT_IDS.txOriginWallet);
+  const phishing = contractFor(CONTRACT_IDS.txOriginPhishing);
+  if (!wallet || !phishing) return;
+  const [walletBalance, capturedBalance, owner] = await Promise.all([
+    state.provider.getBalance(state.config.contracts[CONTRACT_IDS.txOriginWallet].address),
+    state.provider.getBalance(state.config.contracts[CONTRACT_IDS.txOriginPhishing].address),
+    wallet.owner(),
+  ]);
+  $("txOriginWalletBalance").textContent = formatEth(walletBalance);
+  $("txOriginCapturedBalance").textContent = formatEth(capturedBalance);
+  $("txOriginOwner").textContent = owner;
+}
+
+async function refreshDelegatecall() {
+  const wallet = contractFor(CONTRACT_IDS.delegateWallet);
+  if (!wallet) return;
+  const [balance, owner] = await Promise.all([
+    state.provider.getBalance(state.config.contracts[CONTRACT_IDS.delegateWallet].address),
+    wallet.owner(),
+  ]);
+  $("delegateWalletBalance").textContent = formatEth(balance);
+  $("delegateWalletOwner").textContent = owner;
+  $("delegatePayloadAddress").textContent = state.config.contracts[CONTRACT_IDS.delegatePayload]?.address || "-";
+}
+
 async function refreshAll() {
-  await Promise.all([refreshLucky(), refreshTokenMint(), refreshTruncation(), refreshReentrancy()]);
+  await Promise.all([refreshLucky(), refreshTokenMint(), refreshTruncation(), refreshReentrancy(), refreshTxOrigin(), refreshDelegatecall()]);
 }
 
 async function refreshAllSafe() {
@@ -245,6 +275,8 @@ async function refreshAllSafe() {
     ["token", refreshTokenMint],
     ["trunc", refreshTruncation],
     ["reent", refreshReentrancy],
+    ["tx-origin", refreshTxOrigin],
+    ["delegatecall", refreshDelegatecall],
   ];
   await Promise.all(
     jobs.map(async ([name, fn]) => {
@@ -435,6 +467,47 @@ async function handleReentWithdraw() {
   await refreshReentrancy();
 }
 
+async function handleTxOriginTrick() {
+  const c = contractFor(CONTRACT_IDS.txOriginPhishing, true);
+  if (!c) throw new Error("TxOrigin contracts are not deployed");
+  const tx = await c.trick({ gasLimit: 300000 });
+  log(`TxOriginPhishing.trick tx: ${tx.hash}`);
+  await tx.wait();
+  await refreshTxOrigin();
+}
+
+async function handleTxOriginCollect() {
+  const c = contractFor(CONTRACT_IDS.txOriginPhishing, true);
+  if (!c || !state.account) throw new Error("Connect the student wallet first");
+  const tx = await c.collect(state.account, { gasLimit: 200000 });
+  log(`TxOriginPhishing.collect tx: ${tx.hash}`);
+  await tx.wait();
+  await refreshTxOrigin();
+}
+
+async function handleDelegateDrain() {
+  const wallet = contractFor(CONTRACT_IDS.delegateWallet, true);
+  const payload = contractFor(CONTRACT_IDS.delegatePayload);
+  if (!wallet || !payload || !state.account) throw new Error("Delegatecall contracts are not deployed or wallet is disconnected");
+  const data = payload.interface.encodeFunctionData("drain", [state.account]);
+  const tx = await wallet.execute(await payload.getAddress(), data, { gasLimit: 300000 });
+  log(`UnsafeDelegatecallWallet.execute(drain) tx: ${tx.hash}`);
+  await tx.wait();
+  await refreshDelegatecall();
+}
+
+async function handleDelegateOverwriteOwner() {
+  const wallet = contractFor(CONTRACT_IDS.delegateWallet, true);
+  const payload = contractFor(CONTRACT_IDS.delegatePayload);
+  if (!wallet || !payload) throw new Error("Delegatecall contracts are not deployed");
+  const newOwner = ethers.getAddress($("delegateNewOwner").value.trim());
+  const data = payload.interface.encodeFunctionData("overwriteOwner", [newOwner]);
+  const tx = await wallet.execute(await payload.getAddress(), data, { gasLimit: 300000 });
+  log(`UnsafeDelegatecallWallet.execute(overwriteOwner) tx: ${tx.hash}`);
+  await tx.wait();
+  await refreshDelegatecall();
+}
+
 function initTabs() {
   document.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -456,6 +529,10 @@ function initEvents() {
   $("truncRedeem").addEventListener("click", () => handleTruncRedeem().catch((e) => alert(uiErrorMessage(e))));
   $("reentDeposit").addEventListener("click", () => handleReentDeposit().catch((e) => alert(uiErrorMessage(e))));
   $("reentWithdraw").addEventListener("click", () => handleReentWithdraw().catch((e) => alert(uiErrorMessage(e))));
+  $("txOriginTrick").addEventListener("click", () => handleTxOriginTrick().catch((e) => alert(uiErrorMessage(e))));
+  $("txOriginCollect").addEventListener("click", () => handleTxOriginCollect().catch((e) => alert(uiErrorMessage(e))));
+  $("delegateDrain").addEventListener("click", () => handleDelegateDrain().catch((e) => alert(uiErrorMessage(e))));
+  $("delegateOverwriteOwner").addEventListener("click", () => handleDelegateOverwriteOwner().catch((e) => alert(uiErrorMessage(e))));
   document.querySelectorAll(".num-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const targetId = btn.dataset.target;

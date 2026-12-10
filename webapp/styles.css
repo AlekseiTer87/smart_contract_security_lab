@@ -78,6 +78,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 10px 20px;
   border-bottom: 1px solid var(--border);
