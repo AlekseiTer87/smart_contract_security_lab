@@ -343,6 +343,22 @@ async function verifyWithRetry(address, files) {
   return final || "failed";
 }
 
+function pruneStaleArtifacts(contracts, manifest) {
+  const activeIds = new Set(contracts.map((entry) => entry.id));
+  const activeAbis = new Set(contracts.map((entry) => `${entry.name}.json`));
+
+  for (const id of Object.keys(manifest.contracts || {})) {
+    if (!activeIds.has(id)) delete manifest.contracts[id];
+  }
+
+  for (const file of fs.readdirSync(ABI_DIR)) {
+    if (file.endsWith(".json") && !activeAbis.has(file)) {
+      fs.unlinkSync(path.join(ABI_DIR, file));
+      console.log(`[lab-deployer] removed stale ABI: ${file}`);
+    }
+  }
+}
+
 async function runDeployment(contracts) {
   ensureDirs();
 
@@ -361,6 +377,8 @@ async function runDeployment(contracts) {
   console.log(`[lab-deployer] deployer balance: ${bal} wei`);
 
   const manifest = migrateManifest(loadManifest());
+  manifest.chainId = CHAIN_ID;
+  pruneStaleArtifacts(contracts, manifest);
 
   for (const entry of contracts) {
     const compiled = compileContract(entry);
@@ -403,7 +421,13 @@ async function runDeployment(contracts) {
 
     const contractInstance = new ethers.Contract(address, compiled.abi, provider);
     if (typeof entry.postDeploy === "function") {
-      await entry.postDeploy({ provider, contract: contractInstance, accounts: acct.all });
+      await entry.postDeploy({
+        provider,
+        contract: contractInstance,
+        accounts: acct.all,
+        manifest,
+        deployer: wallet,
+      });
     }
 
     manifest.contracts[entry.id] = {

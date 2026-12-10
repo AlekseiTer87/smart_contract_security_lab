@@ -7,6 +7,7 @@ DST="/usr/share/nginx/html/data"
 sync_once() {
   if [ -f "$SRC/deployments.json" ]; then
     mkdir -p "$DST/abi"
+    find "$DST/abi" -maxdepth 1 -type f -name '*.json' -delete
     cp -f "$SRC/deployments.json" "$DST/deployments.json"
     cp -f "$SRC/abi"/*.json "$DST/abi"/ 2>/dev/null || true
   fi

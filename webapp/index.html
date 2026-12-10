@@ -22,8 +22,8 @@
       <button class="tab" data-tab="token">Token Exchange</button>
       <button class="tab" data-tab="trunc">Credit Vault</button>
       <button class="tab" data-tab="reent">Liquidity Pool</button>
-      <button class="tab" data-tab="txorigin">Partner Rewards</button>
-      <button class="tab" data-tab="delegate">Smart Account</button>
+      <button class="tab" data-tab="market">Market Swap</button>
+      <button class="tab" data-tab="partner">Partner Rewards</button>
     </nav>
 
     <main>
@@ -124,43 +124,50 @@
         </div>
       </section>
 
-      <section id="tab-txorigin" class="tabpane">
-        <h2>Partner Rewards</h2>
+      <section id="tab-market" class="tabpane">
+        <h2>Market Swap</h2>
         <div class="grid">
           <div class="card">
-            <div class="row"><span>Partner account balance</span><span id="txOriginWalletBalance">-</span></div>
-            <div class="row"><span>Available rewards</span><span id="txOriginCapturedBalance">-</span></div>
-            <div class="row"><span>Account</span><span id="txOriginOwner" class="mono">-</span></div>
+            <div class="row"><span>ETH/USD</span><span id="marketPrice">-</span></div>
+            <div class="row"><span>Last update</span><span id="marketUpdated">-</span></div>
+            <div class="row"><span>Market data</span><span id="marketStatus">Loading</span></div>
+            <div class="row"><span>LUSD reserve</span><span id="marketReserve">-</span></div>
+            <div class="row"><span>Your LUSD balance</span><span id="marketUserBalance">-</span></div>
           </div>
           <div class="card">
-            <h3>Partner account</h3>
-            <div class="muted">Connect your wallet to access partner benefits.</div>
-            <button id="txOriginTrick">Connect partner service</button>
-          </div>
-          <div class="card">
-            <h3>Rewards</h3>
-            <div class="muted">Available rewards can be collected to your connected account.</div>
-            <button id="txOriginCollect" class="secondary">Claim rewards</button>
+            <h3>Exchange ETH</h3>
+            <label for="marketEthAmount">ETH amount</label>
+            <input id="marketEthAmount" type="number" min="0" step="0.01" placeholder="0.10" />
+            <div class="row"><span>Expected amount</span><span id="marketQuote">-</span></div>
+            <button id="marketSwap" disabled>Swap</button>
           </div>
         </div>
       </section>
 
-      <section id="tab-delegate" class="tabpane">
-        <h2>Smart Account</h2>
+      <section id="tab-partner" class="tabpane">
+        <h2>Partner Rewards</h2>
         <div class="grid">
           <div class="card">
-            <div class="row"><span>Available balance</span><span id="delegateWalletBalance">-</span></div>
-            <div class="row"><span>Account</span><span id="delegateWalletOwner" class="mono">-</span></div>
-            <div class="row"><span>Automation module</span><span id="delegatePayloadAddress" class="mono">-</span></div>
+            <div class="row"><span>Outstanding rewards</span><span id="partnerTotalPending">-</span></div>
+            <div class="row"><span>Your available reward</span><span id="partnerAccountPending">-</span></div>
+            <div class="row"><span>Selected partner reward</span><span id="partnerSelectedPending">-</span></div>
           </div>
           <div class="card">
-            <h3>Account automation</h3>
-            <div class="muted">Run the selected account automation.</div>
-            <button id="delegateDrain">Run automation</button>
+            <h3>Allocate a reward</h3>
+            <label for="partnerAddress">Partner address</label>
+            <input id="partnerAddress" type="text" placeholder="0x..." />
+            <label for="partnerAmount">Reward amount (ETH)</label>
+            <input id="partnerAmount" type="number" min="0" step="0.01" placeholder="0.10" />
+            <button id="partnerGrant">Allocate reward</button>
+          </div>
+          <div class="card">
+            <h3>Receive reward</h3>
+            <div class="muted">Available rewards are paid to the connected account.</div>
+            <button id="partnerClaim">Claim reward</button>
           </div>
         </div>
       </section>
-</main>
+    </main>
 
     <section class="panel bottom-panel">
       <div id="loadStatus" class="muted">Loading contract data…</div>

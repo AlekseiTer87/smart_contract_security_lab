@@ -11,10 +11,10 @@ COPY deployer/deploy-token-mint.js /app/deploy-token-mint.js
 COPY deployer/deploy-reentrancy.js /app/deploy-reentrancy.js
 COPY deployer/deploy-lucky-six.js /app/deploy-lucky-six.js
 COPY deployer/deploy-truncation-vault.js /app/deploy-truncation-vault.js
-COPY deployer/deploy-tx-origin-auth.js /app/deploy-tx-origin-auth.js
-COPY deployer/deploy-tx-origin-attack.js /app/deploy-tx-origin-attack.js
-COPY deployer/deploy-unsafe-delegatecall-wallet.js /app/deploy-unsafe-delegatecall-wallet.js
-COPY deployer/deploy-delegatecall-payload.js /app/deploy-delegatecall-payload.js
+COPY deployer/deploy-lab-usd.js /app/deploy-lab-usd.js
+COPY deployer/deploy-price-oracle.js /app/deploy-price-oracle.js
+COPY deployer/deploy-token-swap.js /app/deploy-token-swap.js
+COPY deployer/deploy-partner-rewards.js /app/deploy-partner-rewards.js
 COPY contracts /app/contracts
 
 ENV NODE_ENV=production

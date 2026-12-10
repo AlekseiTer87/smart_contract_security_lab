@@ -6,14 +6,20 @@ const tokenMint = require("./deploy-token-mint");
 const reentrancy = require("./deploy-reentrancy");
 const luckySix = require("./deploy-lucky-six");
 const truncationVault = require("./deploy-truncation-vault");
-const txOriginAuth = require("./deploy-tx-origin-auth");
-const txOriginPhishing = require("./deploy-tx-origin-attack");
-const delegatecallWallet = require("./deploy-unsafe-delegatecall-wallet");
-const delegatecallPayload = require("./deploy-delegatecall-payload");
+const labUSD = require("./deploy-lab-usd");
+const priceOracle = require("./deploy-price-oracle");
+const tokenSwap = require("./deploy-token-swap");
+const partnerRewards = require("./deploy-partner-rewards");
 
 runDeployment([
-  tokenMint, reentrancy, luckySix, truncationVault,
-  txOriginAuth, txOriginPhishing, delegatecallWallet, delegatecallPayload,
+  tokenMint,
+  reentrancy,
+  luckySix,
+  truncationVault,
+  labUSD,
+  priceOracle,
+  tokenSwap,
+  partnerRewards,
 ]).catch((err) => {
   console.error("[lab-deployer] fatal:", err && err.stack ? err.stack : err);
   process.exit(1);

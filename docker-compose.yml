@@ -45,6 +45,8 @@ services:
         condition: service_healthy
       sourcify:
         condition: service_started
+      prefund:
+        condition: service_completed_successfully
     volumes:
       - geth-data:/data
       - sourcify-data:/sourcify-data
@@ -57,6 +59,20 @@ services:
       # Wait for prefund to finish topping up hidden accounts.
       WAIT_FUNDS_TARGET_WEI: "1000000000000000000"
     restart: "no"
+
+  oracle-feeder:
+    build:
+      context: ./oracle-feeder
+    depends_on:
+      lab-deployer:
+        condition: service_completed_successfully
+    volumes:
+      - geth-data:/data:ro
+    environment:
+      GETH_RPC_URL: http://geth:8545
+      CHAIN_ID: 1337
+      FEEDER_INTERVAL_SECONDS: 15
+    restart: unless-stopped
 
   webapp:
     image: nginx:alpine

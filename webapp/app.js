@@ -6,10 +6,10 @@ const CONTRACT_IDS = {
   token: "token-mint",
   trunc: "truncation-vault",
   reent: "reentrancy-pool",
-  txOriginWallet: "tx-origin-auth",
-  txOriginPhishing: "tx-origin-phishing",
-  delegateWallet: "unsafe-delegatecall-wallet",
-  delegatePayload: "delegatecall-payload",
+  labUsd: "lab-usd",
+  priceOracle: "price-oracle",
+  tokenSwap: "token-swap",
+  partnerRewards: "partner-rewards",
 };
 
 const state = {
@@ -23,6 +23,11 @@ const state = {
   truncPrice: null,
   truncMax: null,
   truncCredits: null,
+  marketPrice: 0n,
+  marketUpdatedAt: 0n,
+  marketMaxAge: 45n,
+  marketReserve: 0n,
+  marketFresh: false,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -268,34 +273,114 @@ async function refreshReentrancy() {
   }
 }
 
-async function refreshTxOrigin() {
-  const wallet = contractFor(CONTRACT_IDS.txOriginWallet);
-  const phishing = contractFor(CONTRACT_IDS.txOriginPhishing);
-  if (!wallet || !phishing) return;
-  const [walletBalance, capturedBalance, owner] = await Promise.all([
-    state.provider.getBalance(state.config.contracts[CONTRACT_IDS.txOriginWallet].address),
-    state.provider.getBalance(state.config.contracts[CONTRACT_IDS.txOriginPhishing].address),
-    wallet.owner(),
+async function refreshMarket() {
+  const oracle = contractFor(CONTRACT_IDS.priceOracle);
+  const swap = contractFor(CONTRACT_IDS.tokenSwap);
+  const token = contractFor(CONTRACT_IDS.labUsd);
+  if (!oracle || !swap || !token) {
+    $("marketStatus").textContent = "Market data unavailable";
+    $("marketSwap").disabled = true;
+    return;
+  }
+
+  const swapAddress = state.config.contracts[CONTRACT_IDS.tokenSwap].address;
+  const [price, updatedAt, maxAge, reserve] = await Promise.all([
+    oracle.currentPrice(),
+    oracle.lastUpdated(),
+    swap.maxPriceAge(),
+    token.balanceOf(swapAddress),
   ]);
-  $("txOriginWalletBalance").textContent = formatEth(walletBalance);
-  $("txOriginCapturedBalance").textContent = formatEth(capturedBalance);
-  $("txOriginOwner").textContent = owner;
+
+  state.marketPrice = BigInt(price);
+  state.marketUpdatedAt = BigInt(updatedAt);
+  state.marketMaxAge = BigInt(maxAge);
+  state.marketReserve = BigInt(reserve);
+
+  const now = BigInt(Math.floor(Date.now() / 1000));
+  state.marketFresh = state.marketUpdatedAt > 0n
+    && now >= state.marketUpdatedAt
+    && now - state.marketUpdatedAt <= state.marketMaxAge;
+
+  $("marketPrice").textContent = "$" + (Number(state.marketPrice) / 100000000).toFixed(2);
+  $("marketUpdated").textContent = state.marketUpdatedAt > 0n
+    ? new Date(Number(state.marketUpdatedAt) * 1000).toLocaleString()
+    : "-";
+  $("marketStatus").textContent = state.marketFresh
+    ? "Available"
+    : "Unavailable: market data is outdated";
+  $("marketReserve").textContent = formatUnitsShort(state.marketReserve, 18, "LUSD");
+
+  if (state.account) {
+    const balance = await token.balanceOf(state.account);
+    $("marketUserBalance").textContent = formatUnitsShort(balance, 18, "LUSD");
+  } else {
+    $("marketUserBalance").textContent = "Connect wallet";
+  }
+
+  updateMarketQuote();
 }
 
-async function refreshDelegatecall() {
-  const wallet = contractFor(CONTRACT_IDS.delegateWallet);
-  if (!wallet) return;
-  const [balance, owner] = await Promise.all([
-    state.provider.getBalance(state.config.contracts[CONTRACT_IDS.delegateWallet].address),
-    wallet.owner(),
-  ]);
-  $("delegateWalletBalance").textContent = formatEth(balance);
-  $("delegateWalletOwner").textContent = owner;
-  $("delegatePayloadAddress").textContent = state.config.contracts[CONTRACT_IDS.delegatePayload]?.address || "-";
+function updateMarketQuote() {
+  const amountText = String($("marketEthAmount").value || "").trim();
+  const button = $("marketSwap");
+  if (!amountText || !state.marketFresh || state.marketPrice <= 0n) {
+    $("marketQuote").textContent = "-";
+    button.disabled = true;
+    return;
+  }
+
+  let amountIn;
+  try {
+    amountIn = ethers.parseEther(amountText);
+  } catch {
+    $("marketQuote").textContent = "-";
+    button.disabled = true;
+    return;
+  }
+
+  if (amountIn <= 0n) {
+    $("marketQuote").textContent = "-";
+    button.disabled = true;
+    return;
+  }
+
+  const amountOut = amountIn * state.marketPrice / 100000000n;
+  $("marketQuote").textContent = formatUnitsShort(amountOut, 18, "LUSD");
+  button.disabled = !state.account || !state.signer || amountOut <= 0n || amountOut > state.marketReserve;
+}
+
+async function refreshPartnerRewards() {
+  const rewards = contractFor(CONTRACT_IDS.partnerRewards);
+  if (!rewards) return;
+
+  const total = await rewards.totalPendingRewards();
+  $("partnerTotalPending").textContent = formatEth(total);
+
+  if (state.account) {
+    const mine = await rewards.pendingRewards(state.account);
+    $("partnerAccountPending").textContent = formatEth(mine);
+  } else {
+    $("partnerAccountPending").textContent = "Connect wallet";
+  }
+
+  const selected = String($("partnerAddress").value || "").trim();
+  if (selected && ethers.isAddress(selected)) {
+    const value = await rewards.pendingRewards(selected);
+    $("partnerSelectedPending").textContent = formatEth(value);
+  } else {
+    $("partnerSelectedPending").textContent = "-";
+  }
 }
 
 async function refreshAll() {
-  await Promise.all([refreshLucky(), refreshTokenMint(), refreshTruncation(), refreshReentrancy(), refreshTxOrigin(), refreshDelegatecall()]);
+  await Promise.all([
+    refreshLucky(),
+    refreshTokenMint(),
+    refreshTruncation(),
+    refreshReentrancy(),
+    refreshMarket(),
+    refreshPartnerRewards(),
+  ]);
 }
 
 async function refreshAllSafe() {
@@ -304,8 +389,8 @@ async function refreshAllSafe() {
     ["token", refreshTokenMint],
     ["trunc", refreshTruncation],
     ["reent", refreshReentrancy],
-    ["tx-origin", refreshTxOrigin],
-    ["delegatecall", refreshDelegatecall],
+    ["market", refreshMarket],
+    ["partner-rewards", refreshPartnerRewards],
   ];
   await Promise.all(
     jobs.map(async ([name, fn]) => {
@@ -558,35 +643,49 @@ async function handleReentWithdraw() {
   await refreshReentrancy();
 }
 
-async function handleTxOriginTrick() {
-  const c = contractFor(CONTRACT_IDS.txOriginPhishing, true);
-  if (!c) throw new Error("TxOrigin contracts are not deployed");
-  const tx = await c.trick({ gasLimit: 300000 });
-  log(`TxOriginPhishing.trick tx: ${tx.hash}`);
+async function handleMarketSwap() {
+  if (!state.marketFresh) throw new Error("Market data is not available");
+  const amountText = String($("marketEthAmount").value || "").trim();
+  const amountIn = ethers.parseEther(amountText);
+  if (amountIn <= 0n) throw new Error("Enter an ETH amount greater than zero");
+
+  const expectedOut = amountIn * state.marketPrice / 100000000n;
+  const minAmountOut = expectedOut * 995n / 1000n;
+  const deadline = Math.floor(Date.now() / 1000) + 300;
+  const swap = contractFor(CONTRACT_IDS.tokenSwap, true);
+  if (!swap) throw new Error("Connect the lab wallet first");
+
+  const tx = await swap.swap(minAmountOut, deadline, { value: amountIn });
+  log(`MarketSwap.swap tx: ${tx.hash}`);
   await tx.wait();
-  await refreshTxOrigin();
+  await refreshMarket();
 }
 
-async function handleTxOriginCollect() {
-  const c = contractFor(CONTRACT_IDS.txOriginPhishing, true);
-  if (!c || !state.account) throw new Error("Connect the student wallet first");
-  const tx = await c.collect(state.account, { gasLimit: 200000 });
-  log(`TxOriginPhishing.collect tx: ${tx.hash}`);
+async function handlePartnerGrant() {
+  const rewards = contractFor(CONTRACT_IDS.partnerRewards, true);
+  if (!rewards || !state.account) throw new Error("Connect the lab wallet first");
+
+  const partner = String($("partnerAddress").value || "").trim();
+  if (!ethers.isAddress(partner)) throw new Error("Enter a valid partner address");
+
+  const amount = ethers.parseEther(String($("partnerAmount").value || "0"));
+  if (amount <= 0n) throw new Error("Enter a reward greater than zero");
+
+  const tx = await rewards.accrueReward(partner, { value: amount });
+  log(`PartnerRewards.accrueReward tx: ${tx.hash}`);
   await tx.wait();
-  await refreshTxOrigin();
+  await refreshPartnerRewards();
 }
 
-async function handleDelegateDrain() {
-  const wallet = contractFor(CONTRACT_IDS.delegateWallet, true);
-  const payload = contractFor(CONTRACT_IDS.delegatePayload);
-  if (!wallet || !payload || !state.account) throw new Error("Delegatecall contracts are not deployed or wallet is disconnected");
-  const data = payload.interface.encodeFunctionData("drain", [state.account]);
-  const tx = await wallet.execute(await payload.getAddress(), data, { gasLimit: 300000 });
-  log(`UnsafeDelegatecallWallet.execute(drain) tx: ${tx.hash}`);
-  await tx.wait();
-  await refreshDelegatecall();
-}
+async function handlePartnerClaim() {
+  const rewards = contractFor(CONTRACT_IDS.partnerRewards, true);
+  if (!rewards || !state.account) throw new Error("Connect the lab wallet first");
 
+  const tx = await rewards.claimReward();
+  log(`PartnerRewards.claimReward tx: ${tx.hash}`);
+  await tx.wait();
+  await refreshPartnerRewards();
+}
 
 function initTabs() {
   document.querySelectorAll(".tab").forEach((btn) => {
@@ -609,9 +708,11 @@ function initEvents() {
   $("truncRedeem").addEventListener("click", () => handleTruncRedeem().catch((e) => alert(uiErrorMessage(e))));
   $("reentDeposit").addEventListener("click", () => handleReentDeposit().catch((e) => alert(uiErrorMessage(e))));
   $("reentWithdraw").addEventListener("click", () => handleReentWithdraw().catch((e) => alert(uiErrorMessage(e))));
-  $("txOriginTrick").addEventListener("click", () => handleTxOriginTrick().catch((e) => alert(uiErrorMessage(e))));
-  $("txOriginCollect").addEventListener("click", () => handleTxOriginCollect().catch((e) => alert(uiErrorMessage(e))));
-  $("delegateDrain").addEventListener("click", () => handleDelegateDrain().catch((e) => alert(uiErrorMessage(e))));
+  $("marketEthAmount").addEventListener("input", updateMarketQuote);
+  $("marketSwap").addEventListener("click", () => handleMarketSwap().catch((e) => alert(uiErrorMessage(e))));
+  $("partnerAddress").addEventListener("input", () => refreshPartnerRewards().catch(() => {}));
+  $("partnerGrant").addEventListener("click", () => handlePartnerGrant().catch((e) => alert(uiErrorMessage(e))));
+  $("partnerClaim").addEventListener("click", () => handlePartnerClaim().catch((e) => alert(uiErrorMessage(e))));
   document.querySelectorAll(".num-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const targetId = btn.dataset.target;
@@ -634,9 +735,18 @@ async function main() {
   initTabs();
   initEvents();
   initWalletListeners();
+
+  state.provider = new ethers.JsonRpcProvider(labRpcUrl(), 1337);
+  state.chainId = 1337;
+
   await syncConfigLoop();
+  await refreshAllSafe();
+
   setInterval(() => {
     syncConfigLoop().catch(() => {});
+  }, 5000);
+  setInterval(() => {
+    refreshAllSafe().catch(() => {});
   }, 5000);
 }
 
