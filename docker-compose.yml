@@ -98,6 +98,7 @@ services:
       OTS_API_LEVEL: 8
       OTS_MAX_PAGE_SIZE: 25
       OTS_SEARCH_INTERNAL: "true"
+      CORS_ALLOW_PRIVATE_NETWORKS: "true"
     ports:
       # Filtered external RPC endpoint (Remix + local scripts): exposes ONLY the student account.
       - "${GETH_HTTP_PORT_HOST:-8545}:8547"

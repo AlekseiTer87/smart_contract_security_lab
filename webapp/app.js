@@ -127,26 +127,44 @@ function updateConnectionStatus(balanceWei) {
 async function loadConfig() {
   const res = await fetch("./data/deployments.json", { cache: "no-store" });
   if (!res.ok) throw new Error(`deployments.json HTTP ${res.status}`);
+
   const raw = await res.text();
-  if (raw === state.configRaw && state.config) {
-    return false;
-  }
+  if (raw === state.configRaw && state.config) return false;
+
   const parsed = JSON.parse(raw);
   const nextAbis = {};
-  for (const id of Object.values(CONTRACT_IDS)) {
+  const missing = [];
+
+  // Load ABI files independently. A missing ABI for a newly added exercise must
+  // not prevent the original contracts from loading and accepting transactions.
+  for (const [label, id] of Object.entries(CONTRACT_IDS)) {
     const entry = parsed.contracts?.[id];
-    if (!entry) continue;
-    const abiPath = `./data/${entry.abiFile}`;
-    const abiRes = await fetch(abiPath, { cache: "no-store" });
-    if (!abiRes.ok) throw new Error(`ABI not found: ${abiPath}`);
-    nextAbis[id] = await abiRes.json();
+    if (!entry) {
+      missing.push(label);
+      continue;
+    }
+
+    try {
+      const abiPath = `./data/${entry.abiFile}`;
+      const abiRes = await fetch(abiPath, { cache: "no-store" });
+      if (!abiRes.ok) throw new Error(`HTTP ${abiRes.status}`);
+      nextAbis[id] = await abiRes.json();
+    } catch (err) {
+      missing.push(`${label} (${err.message})`);
+      log(`ABI unavailable for ${label}: ${err.message}`);
+    }
   }
 
+  // Commit the deployment manifest even when one optional ABI is missing.
   state.configRaw = raw;
   state.config = parsed;
   state.abis = nextAbis;
   renderAddresses();
-  $("loadStatus").textContent = "Contract data loaded.";
+
+  const loaded = Object.keys(nextAbis).length;
+  $("loadStatus").textContent = missing.length
+    ? `Contract data loaded: ${loaded}; unavailable: ${missing.join(", ")}`
+    : `Contract data loaded: ${loaded}.`;
   return true;
 }
 
@@ -159,9 +177,19 @@ async function connectWallet() {
     alert("MetaMask not found");
     return;
   }
+
   await ensureExpectedNetwork();
+  const lab = await verifyLabRpc();
   const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+  if (!Array.isArray(accounts) || !accounts[0]) throw new Error("No wallet account selected in MetaMask");
+
+  const normalize = (address) => String(address || "").toLowerCase();
+  if (normalize(accounts[0]) !== normalize(lab.studentAddress)) {
+    throw new Error(`Select the lab student account in MetaMask: ${lab.studentAddress}. The RPC proxy only accepts this account.`);
+  }
+
   const provider = new ethers.BrowserProvider(window.ethereum);
+  await verifyMetaMaskRpc(lab);
   const signer = await provider.getSigner();
   const network = await provider.getNetwork();
 
@@ -170,11 +198,12 @@ async function connectWallet() {
   state.account = accounts[0];
   state.chainId = Number(network.chainId);
   if (!isExpectedChain(state.chainId)) {
-    const expected = getExpectedChainId();
-    throw new Error(`Wrong network in MetaMask. Expected chain ${expected}, got ${state.chainId}`);
+    throw new Error(`Wrong network in MetaMask. Expected chain ${getExpectedChainId()}, got ${state.chainId}`);
   }
+
   const bal = await state.provider.getBalance(state.account);
   updateConnectionStatus(bal);
+  log(`Connected to Local Eth Lab RPC ${labRpcUrl()} as ${state.account}`);
   await refreshAllSafe();
 }
 
@@ -289,9 +318,68 @@ async function refreshAllSafe() {
   );
 }
 
+function labRpcUrl() {
+  const host = window.location.hostname || "127.0.0.1";
+  return `http://${host}:8545`;
+}
+
+async function callLabRpc(method, params = []) {
+  const response = await fetch(labRpcUrl(), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    cache: "no-store",
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+  if (!response.ok) throw new Error(`Lab RPC HTTP ${response.status} at ${labRpcUrl()}`);
+  const payload = await response.json();
+  if (payload.error) throw new Error(`Lab RPC ${method}: ${payload.error.message || payload.error.code}`);
+  return payload.result;
+}
+
+async function verifyLabRpc() {
+  const expected = getExpectedChainId();
+  const [chainHex, nodeAccounts] = await Promise.all([
+    callLabRpc("eth_chainId"),
+    callLabRpc("eth_accounts"),
+  ]);
+  const actual = Number.parseInt(chainHex, 16);
+  if (expected && actual !== expected) {
+    throw new Error(`Lab RPC chain mismatch: expected ${expected}, received ${actual}. Check the VM address and RPC port 8545.`);
+  }
+  const studentAddress = Array.isArray(nodeAccounts) ? nodeAccounts[0] : null;
+  if (!studentAddress) throw new Error("Lab RPC did not expose the student account. Check the Geth and OTS Bridge containers.");
+  return { studentAddress, chainId: actual };
+}
+
+async function verifyMetaMaskRpc(lab) {
+  const [walletChainHex, labHeadHex, walletHeadHex] = await Promise.all([
+    window.ethereum.request({ method: "eth_chainId" }),
+    callLabRpc("eth_blockNumber"),
+    window.ethereum.request({ method: "eth_blockNumber" }),
+  ]);
+  if (Number.parseInt(walletChainHex, 16) !== lab.chainId) {
+    throw new Error(`MetaMask is connected to chain ${Number.parseInt(walletChainHex, 16)}, but the lab RPC is chain ${lab.chainId}.`);
+  }
+
+  // Compare hashes at a common block height. This catches an old localhost RPC
+  // URL even when both endpoints happen to use the same chain ID.
+  const labHead = BigInt(labHeadHex);
+  const walletHead = BigInt(walletHeadHex);
+  const commonHeight = labHead < walletHead ? labHead : walletHead;
+  const tag = `0x${commonHeight.toString(16)}`;
+  const [labBlock, walletBlock] = await Promise.all([
+    callLabRpc("eth_getBlockByNumber", [tag, false]),
+    window.ethereum.request({ method: "eth_getBlockByNumber", params: [tag, false] }),
+  ]);
+  if (!labBlock || !walletBlock || String(labBlock.hash).toLowerCase() !== String(walletBlock.hash).toLowerCase()) {
+    throw new Error(`MetaMask RPC does not point to this lab VM. Set its RPC URL to ${labRpcUrl()} and retry.`);
+  }
+}
+
 async function ensureExpectedNetwork() {
   const expected = getExpectedChainId();
   if (!expected || !window.ethereum) return;
+
   const targetHex = toHexChainId(expected);
   const currentHex = await window.ethereum.request({ method: "eth_chainId" });
   if (currentHex === targetHex) return;
@@ -305,19 +393,22 @@ async function ensureExpectedNetwork() {
     if (err && err.code === 4902) {
       await window.ethereum.request({
         method: "wallet_addEthereumChain",
-        params: [
-          {
-            chainId: targetHex,
-            chainName: "Local Eth Lab",
-            rpcUrls: [`http://${window.location.hostname}:8545`],
-            nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-            blockExplorerUrls: [`http://${window.location.hostname}:5100`],
-          },
-        ],
+        params: [{
+          chainId: targetHex,
+          chainName: "Local Eth Lab",
+          rpcUrls: [labRpcUrl()],
+          nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+          blockExplorerUrls: [`http://${window.location.hostname}:5100`],
+        }],
       });
-      return;
+      // MetaMask may add a network without selecting it; request the switch too.
+      await window.ethereum.request({
+        method: "wallet_switchEthereumChain",
+        params: [{ chainId: targetHex }],
+      });
+    } else {
+      throw err;
     }
-    throw err;
   }
 }
 
@@ -496,17 +587,6 @@ async function handleDelegateDrain() {
   await refreshDelegatecall();
 }
 
-async function handleDelegateOverwriteOwner() {
-  const wallet = contractFor(CONTRACT_IDS.delegateWallet, true);
-  const payload = contractFor(CONTRACT_IDS.delegatePayload);
-  if (!wallet || !payload) throw new Error("Delegatecall contracts are not deployed");
-  const newOwner = ethers.getAddress($("delegateNewOwner").value.trim());
-  const data = payload.interface.encodeFunctionData("overwriteOwner", [newOwner]);
-  const tx = await wallet.execute(await payload.getAddress(), data, { gasLimit: 300000 });
-  log(`UnsafeDelegatecallWallet.execute(overwriteOwner) tx: ${tx.hash}`);
-  await tx.wait();
-  await refreshDelegatecall();
-}
 
 function initTabs() {
   document.querySelectorAll(".tab").forEach((btn) => {
@@ -532,7 +612,6 @@ function initEvents() {
   $("txOriginTrick").addEventListener("click", () => handleTxOriginTrick().catch((e) => alert(uiErrorMessage(e))));
   $("txOriginCollect").addEventListener("click", () => handleTxOriginCollect().catch((e) => alert(uiErrorMessage(e))));
   $("delegateDrain").addEventListener("click", () => handleDelegateDrain().catch((e) => alert(uiErrorMessage(e))));
-  $("delegateOverwriteOwner").addEventListener("click", () => handleDelegateOverwriteOwner().catch((e) => alert(uiErrorMessage(e))));
   document.querySelectorAll(".num-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const targetId = btn.dataset.target;

@@ -1,5 +1,6 @@
 const fs = require("fs");
 const express = require("express");
+const { Transaction } = require("ethers");
 
 const app = express();
 app.use(express.json({ limit: "2mb" }));
@@ -12,6 +13,9 @@ app.use((req, res, next) => {
   }
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  if (req.headers["access-control-request-private-network"] === "true") {
+    res.setHeader("Access-Control-Allow-Private-Network", "true");
+  }
   if (req.method === "OPTIONS") {
     return res.sendStatus(204);
   }
@@ -27,6 +31,7 @@ const SEARCH_INTERNAL = (process.env.OTS_SEARCH_INTERNAL || "true") === "true";
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
 const CORS_ALLOW_ANY = (process.env.CORS_ALLOW_ANY || "false") === "true";
+const CORS_ALLOW_PRIVATE_NETWORKS = (process.env.CORS_ALLOW_PRIVATE_NETWORKS || "false") === "true";
 const EXTRA_ALLOWED_ORIGINS = (process.env.CORS_ALLOW_ORIGINS || "")
   .split(",")
   .map((s) => s.trim())
@@ -42,13 +47,31 @@ for (const o of EXTRA_ALLOWED_ORIGINS) {
 }
 
 function isAllowedOrigin(origin) {
+  // Requests without an Origin header need no CORS response headers.
   if (!origin) return false;
   if (CORS_ALLOW_ANY) return true;
   if (REMIX_ALLOWED_ORIGINS.has(origin)) return true;
-  if (/^http:\/\/localhost(?::\d+)?$/.test(origin)) return true;
-  if (/^http:\/\/127\.0\.0\.1(?::\d+)?$/.test(origin)) return true;
-  return false;
+  if (origin === "chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn") return true;
+  if (origin.startsWith("moz-extension://")) return true;
+
+  let parsed;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== "http:") return false;
+  const host = parsed.hostname;
+  if (host === "localhost" || host === "127.0.0.1") return true;
+  if (!CORS_ALLOW_PRIVATE_NETWORKS) return false;
+
+  // Allow the host-only/private IPv4 networks commonly used to reach the VM.
+  const octets = host.split(".").map((part) => Number(part));
+  if (octets.length !== 4 || octets.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return false;
+  const [a, b] = octets;
+  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
 }
+
 
 let cachedStudentAddress = null;
 let cachedStudentAddressAt = 0;
@@ -86,7 +109,7 @@ app.post("/", async (req, res) => {
 });
 
 app.get("/health", (req, res) => {
-  res.json({ status: "ok" });
+  res.json({ status: "ok", chainId: process.env.CHAIN_ID || "1337", studentAddress: getStudentAddress() });
 });
 
 async function handleRequest(rpcReq) {
@@ -127,6 +150,8 @@ async function handleRequest(rpcReq) {
       result = student;
     } else if (method === "eth_sendTransaction") {
       result = await forwardRestrictedSendTransaction(params);
+    } else if (method === "eth_sendRawTransaction") {
+      result = await forwardRestrictedRawTransaction(params);
     } else if (method === "personal_sendTransaction") {
       result = await forwardRestrictedPersonalSendTransaction(params);
     } else if (method === "personal_unlockAccount") {
@@ -235,6 +260,23 @@ async function forwardRestrictedSendTransaction(params) {
   const tx = params && params[0];
   ensureStudentFrom(tx);
   return rpc("eth_sendTransaction", params);
+}
+
+async function forwardRestrictedRawTransaction(params) {
+  const rawTx = params && params[0];
+  if (typeof rawTx !== "string" || !rawTx.startsWith("0x")) {
+    throw new Error("invalid raw transaction");
+  }
+
+  let parsed;
+  try {
+    parsed = Transaction.from(rawTx);
+  } catch (err) {
+    throw new Error(`cannot decode signed transaction: ${err.message}`);
+  }
+  if (!parsed.from) throw new Error("signed transaction sender is unavailable");
+  ensureStudentFrom({ from: parsed.from });
+  return rpc("eth_sendRawTransaction", params);
 }
 
 async function forwardRestrictedPersonalSendTransaction(params) {

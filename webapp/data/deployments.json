@@ -3,90 +3,90 @@
   "contracts": {
     "token-mint": {
       "name": "TokenMint",
-      "address": "0x4E6F48882550266073a7b548F3E598347D57DbE0",
-      "txHash": "0xe9f0a351469c3698107dbab0f1466250e368ebd9cbfecaa6fc2fee607b96615d",
-      "deployer": "0x5F606B3Ee3B91e7a1d18ebe52de837bBB6c50884",
+      "address": "0x0ACe444c56Ef1d65168cc06d8C4B544141056E6f",
+      "txHash": "0x28f42095d795c8e5901f35142d3ffab3d3386bfea0bfd220e0af4231590424ad",
+      "deployer": "0xAa877f5eD525e7A68569E49bd0cd2Abe6F380422",
       "verified": "perfect",
       "abiFile": "abi/TokenMint.json",
       "constructorArgs": [],
-      "updatedAt": "2026-12-10T14:21:40.866Z"
+      "updatedAt": "2026-12-10T16:05:29.154Z"
     },
     "reentrancy-pool": {
       "name": "ReentrancyPool",
-      "address": "0xf19E7093CfcDBd2972f1002f7d9D70aFEd63F96c",
-      "txHash": "0x08d3e05fff3e87857f4357ab8dddaef5a86816480c7732fabd5066ac58711af3",
-      "deployer": "0x5F606B3Ee3B91e7a1d18ebe52de837bBB6c50884",
+      "address": "0xe8c93ee2495883C78457bFe05603b356A3107cc9",
+      "txHash": "0x20d3fc7e0f545e20e8872d91cb78cb8971cd0563e3f69118902d6c6a7224121a",
+      "deployer": "0xAa877f5eD525e7A68569E49bd0cd2Abe6F380422",
       "verified": "perfect",
       "abiFile": "abi/ReentrancyPool.json",
       "constructorArgs": [],
-      "updatedAt": "2026-12-10T14:22:21.693Z"
+      "updatedAt": "2026-12-10T16:06:09.891Z"
     },
     "lucky-six": {
       "name": "LuckySix",
-      "address": "0x95dDd9e4953FD6ED9eAe5454033d2319474452Fc",
-      "txHash": "0x8b2933bfe2e5c0e6a3917974286c9b97cdf56ad95813b37ed7134fb8a887f499",
-      "deployer": "0x5F606B3Ee3B91e7a1d18ebe52de837bBB6c50884",
+      "address": "0xf749518Ddc168C425FdA408838d6aE677BB9fa72",
+      "txHash": "0x5f06fe367c4600c42ed2c2a97593dcbd3557b683289ff1fa3de93619d62e9b1c",
+      "deployer": "0xAa877f5eD525e7A68569E49bd0cd2Abe6F380422",
       "verified": "perfect",
       "abiFile": "abi/LuckySix.json",
       "constructorArgs": [],
-      "updatedAt": "2026-12-10T14:22:58.311Z"
+      "updatedAt": "2026-12-10T16:06:46.683Z"
     },
     "truncation-vault": {
       "name": "TruncationVault",
-      "address": "0xBFA73e51d5F0d7048BbDB7B7f61fffF5A83d854C",
-      "txHash": "0xce21ea0f403f2b17f178efd78bb060f459fa6a2b3025a19f2a7e9570b2b296ef",
-      "deployer": "0x5F606B3Ee3B91e7a1d18ebe52de837bBB6c50884",
+      "address": "0xF53bb7fBe70d545c5d5279abC83B075ae1472cb9",
+      "txHash": "0x4f0fc68ecb2c5e9d5406103ce8800b7587ad55bb28c6f56597aee86c111b1933",
+      "deployer": "0xAa877f5eD525e7A68569E49bd0cd2Abe6F380422",
       "verified": "perfect",
       "abiFile": "abi/TruncationVault.json",
       "constructorArgs": [],
-      "updatedAt": "2026-12-10T14:23:39.250Z"
+      "updatedAt": "2026-12-10T16:07:27.407Z"
     },
     "tx-origin-auth": {
       "name": "TxOriginAuthWallet",
-      "address": "0xf0827dB1d89e3a9476633E3F4307a898de142f89",
-      "txHash": "0xda2d7928fae166147f67076325b57ed34bd3b258cededb0744a16e7bc72c0706",
-      "deployer": "0x5F606B3Ee3B91e7a1d18ebe52de837bBB6c50884",
+      "address": "0xe5872333Ae8659d100bD77ab1779F3ADF5510550",
+      "txHash": "0xb2f09961d9d4e482d54c255861a1cb8101856f25b57829fee1a0ad5453e793f6",
+      "deployer": "0xAa877f5eD525e7A68569E49bd0cd2Abe6F380422",
       "verified": "perfect",
       "abiFile": "abi/TxOriginAuthWallet.json",
       "constructorArgs": [
         "0x2b5ad5c4795c026514f8317c7a215e218dccd6cf"
       ],
-      "updatedAt": "2026-12-10T14:23:59.741Z"
+      "updatedAt": "2026-12-10T16:07:47.846Z"
     },
     "tx-origin-phishing": {
       "name": "TxOriginPhishing",
-      "address": "0xb43E649e019A0f308Eef05acd33c14EE15785F97",
-      "txHash": "0x2f14e8423305db0e30b1d7afa5007a9155fecd136f96f072713619a65ccbe45b",
-      "deployer": "0x5F606B3Ee3B91e7a1d18ebe52de837bBB6c50884",
+      "address": "0xaDa5d4517ED4AfFBfacf530B36263ab0d1efe826",
+      "txHash": "0x82ccb5bcb77424dfd6c2a29328dc8d11ef28ddb85402dedf3613c6bb089d04c6",
+      "deployer": "0xAa877f5eD525e7A68569E49bd0cd2Abe6F380422",
       "verified": "perfect",
       "abiFile": "abi/TxOriginPhishing.json",
       "constructorArgs": [
-        "0xf0827dB1d89e3a9476633E3F4307a898de142f89",
+        "0xe5872333Ae8659d100bD77ab1779F3ADF5510550",
         "0x2b5ad5c4795c026514f8317c7a215e218dccd6cf"
       ],
-      "updatedAt": "2026-12-10T14:24:11.976Z"
+      "updatedAt": "2026-12-10T16:07:56.056Z"
     },
     "unsafe-delegatecall-wallet": {
       "name": "UnsafeDelegatecallWallet",
-      "address": "0x07BC448A8b8A9c997BE64dC7D26F4a7f29D112e6",
-      "txHash": "0xecf73dceba3097827147090008d33517605467a48b7adf5aa9910671c9714432",
-      "deployer": "0x5F606B3Ee3B91e7a1d18ebe52de837bBB6c50884",
+      "address": "0xCBe8d65712600D3570850678781037930b9Ae0cC",
+      "txHash": "0xcb18ae6f68272f5e775749b1f71a5eebfe3bf36c3bc959bcd857af2f4324a57a",
+      "deployer": "0xAa877f5eD525e7A68569E49bd0cd2Abe6F380422",
       "verified": "perfect",
       "abiFile": "abi/UnsafeDelegatecallWallet.json",
       "constructorArgs": [
         "0x2b5ad5c4795c026514f8317c7a215e218dccd6cf"
       ],
-      "updatedAt": "2026-12-10T14:24:28.412Z"
+      "updatedAt": "2026-12-10T16:08:16.657Z"
     },
     "delegatecall-payload": {
       "name": "DelegatecallPayload",
-      "address": "0x5062CEc9449B890f00d8726b08Abc61D2cA9FB27",
-      "txHash": "0xb22d58d12ef4b54fdfce370f7ba19e4aba895238ed839b55e4ecb5d019c8d0c6",
-      "deployer": "0x5F606B3Ee3B91e7a1d18ebe52de837bBB6c50884",
+      "address": "0x7062696E4EA13952b7BaC0C541E355C2474d0495",
+      "txHash": "0x342dad020cba3dc8191c26a481b0c33bdf109119025b0173b59d2ad68a7e3ab6",
+      "deployer": "0xAa877f5eD525e7A68569E49bd0cd2Abe6F380422",
       "verified": "perfect",
       "abiFile": "abi/DelegatecallPayload.json",
       "constructorArgs": [],
-      "updatedAt": "2026-12-10T14:24:40.627Z"
+      "updatedAt": "2026-12-10T16:08:28.867Z"
     }
   }
 }
